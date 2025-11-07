@@ -1,9 +1,11 @@
 use std::fs;
 use std::path::PathBuf;
 use clap::Parser;
+use clap::CommandFactory;
 
 #[derive(Parser, Debug)]
-#[command(name = "bom_converter")]
+#[command(name = env!("CARGO_PKG_NAME"))]
+#[command(version = env!("CARGO_PKG_VERSION"))]
 #[command(about = "Convert BOM file to Excel spreadsheet", long_about = None)]
 struct Args {
     /// Input file path
@@ -25,26 +27,53 @@ struct BomEntry {
 }
 
 fn main() {
-    let args = Args::parse();
+    // 解析命令行参数并处理错误
     
+    let args = match Args::try_parse() {
+        Ok(args) => args,
+        Err(e) => {
+            if e.use_stderr(){
+                eprintln!("{}",e);
+                println!("Print help");
+                Args::command().print_help().unwrap();
+                std::process::exit(0); 
+            }
+            else {
+                println!("{}",e);
+                
+                std::process::exit(0); // 返回0而不是错误代码
+            }
+            
+        }
+    };
+    
+    let source_file = &args.source;
     // 如果没有指定输出路径，则根据输入路径生成输出路径
     let output_file = if let Some(output_path) = args.output {
         ensure_xlsx_extension(&output_path)
     } else {
-        generate_output_path(&args.source)
+        generate_output_path(&source_file)
     };
     
     let output_file_str = output_file.to_string_lossy();
     
     // 读取输入文件
-    let content = fs::read_to_string(&args.source)
-        .expect("Failed to read input file");
+    let content = match fs::read_to_string(&source_file) {
+        Ok(content) => content,
+        Err(e) => {
+            eprintln!("Error reading input file '{}': {}", source_file.display(), e);
+            std::process::exit(0); // 返回0而不是错误代码
+        }
+    };
     
     // 解析BOM数据
     let (bom_data, headers) = parse_bom(&content);
     
     // 将数据写入XLSX文件
-    write_to_xlsx(&bom_data, &headers, &output_file_str);
+    if let Err(e) = write_to_xlsx(&bom_data, &headers, &output_file_str) {
+        eprintln!("Error writing to XLSX file '{}': {}", output_file_str, e);
+        std::process::exit(0); // 返回0而不是错误代码
+    }
     
     println!("BOM data has been successfully converted to XLSX file: {}", output_file_str);
 }
@@ -101,7 +130,7 @@ fn parse_bom(content: &str) -> (Vec<BomEntry>, Vec<String>) {
     // 如果没有找到 "Bill Of Materials"，报错退出
     if headers.is_empty() {
         eprintln!("Error: 'Bill Of Materials' marker not found, unable to parse BOM file");
-        std::process::exit(1);
+        std::process::exit(0); // 返回0而不是错误代码
     }
     
     let mut bom_entries = Vec::new();
@@ -191,7 +220,7 @@ fn parse_bom(content: &str) -> (Vec<BomEntry>, Vec<String>) {
     (bom_entries, headers)
 }
 
-fn write_to_xlsx(bom_data: &[BomEntry], headers: &[String], output_file: &str) {
+fn write_to_xlsx(bom_data: &[BomEntry], headers: &[String], output_file: &str) -> Result<(), Box<dyn std::error::Error>> {
     use umya_spreadsheet::*;
     use std::path::Path;
 
@@ -225,7 +254,9 @@ fn write_to_xlsx(bom_data: &[BomEntry], headers: &[String], output_file: &str) {
 
     // 保存工作簿
     let path = Path::new(output_file);
-    writer::xlsx::write(&book, path).expect("Failed to save XLSX file");
+    writer::xlsx::write(&book, path)?;
+    
+    Ok(())
 }
 
 
