@@ -241,7 +241,7 @@ fn write_to_xlsx(bom_data: &[BomEntry], headers: &[String], output_file: &str) -
 
     // 写入数据行
     for (row_index, entry) in bom_data.iter().enumerate() {
-        let row = (row_index + 2) as u32; // 从第2行开始（第1行是表头）
+        let row = (row_index + 2) as u32; // 从第2行开始(第1行是表头)
         let sheet = book.get_sheet_by_name_mut("BOM").unwrap();
         
         sheet.get_cell_mut((1, row)).set_value(&entry.item);
