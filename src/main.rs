@@ -4,9 +4,23 @@ use clap::Parser;
 use clap::CommandFactory;
 
 #[derive(Parser, Debug)]
-#[command(name = env!("CARGO_PKG_NAME"))]
-#[command(version = concat!(env!("BUILD_DATE"), " Ver",env!("CARGO_PKG_VERSION")))]
-#[command(about = "Convert OrCAD BOM file to Excel spreadsheet", long_about = None)]
+#[command(
+    name = env!("CARGO_PKG_NAME"),
+    version = concat!(env!("BUILD_DATE"), " Ver", env!("CARGO_PKG_VERSION")),
+    author = env!("CARGO_PKG_AUTHORS"),
+    about = env!("CARGO_PKG_DESCRIPTION"),
+    after_help = concat!(
+        "Version: ",
+        env!("BUILD_DATE"),
+        " Ver",
+        env!("CARGO_PKG_VERSION"),
+        "\n\nCopyright (c) 2020–",
+        env!("BUILD_YEAR"),
+        " ",
+        env!("CARGO_PKG_AUTHORS"),
+        ". All rights reserved."
+    )
+)]
 struct Args {
     /// Input file path
     #[arg(short, long)]
