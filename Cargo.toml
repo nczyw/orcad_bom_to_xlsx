@@ -1,8 +1,11 @@
 [package]
 name = "orcad_bom_to_xlsx"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2024"
 
 [dependencies]
 clap = { version = "4.5.51", features = ["derive"] }
 umya-spreadsheet = "2.3.3"
+
+[build-dependencies]
+chrono = "0.4.42"

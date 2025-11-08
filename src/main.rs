@@ -5,8 +5,8 @@ use clap::CommandFactory;
 
 #[derive(Parser, Debug)]
 #[command(name = env!("CARGO_PKG_NAME"))]
-#[command(version = env!("CARGO_PKG_VERSION"))]
-#[command(about = "Convert BOM file to Excel spreadsheet", long_about = None)]
+#[command(version = concat!(env!("BUILD_DATE"), " Ver",env!("CARGO_PKG_VERSION")))]
+#[command(about = "Convert OrCAD BOM file to Excel spreadsheet", long_about = None)]
 struct Args {
     /// Input file path
     #[arg(short, long)]
@@ -71,11 +71,11 @@ fn main() {
     
     // 将数据写入XLSX文件
     if let Err(e) = write_to_xlsx(&bom_data, &headers, &output_file_str) {
-        eprintln!("Error writing to XLSX file '{}': {}", output_file_str, e);
+        eprintln!("Error writing to xlsx file '{}': {}", output_file_str, e);
         std::process::exit(0); // 返回0而不是错误代码
     }
     
-    println!("BOM data has been successfully converted to XLSX file: {}", output_file_str);
+    println!("BOM data has been successfully converted to xlsx file: {}", output_file_str);
 }
 
 fn generate_output_path(input_path: &PathBuf) -> PathBuf {
@@ -254,7 +254,16 @@ fn write_to_xlsx(bom_data: &[BomEntry], headers: &[String], output_file: &str) -
 
     // 保存工作簿
     let path = Path::new(output_file);
-    writer::xlsx::write(&book, path)?;
+    if let Err(e) = writer::xlsx::write(&book, path){
+        // 尝试删除临时文件 (.xlsxtmp)
+        let tmp_path = Path::new(output_file).with_extension("xlsxtmp");
+        if tmp_path.exists() {
+            if let Err(del_err) = std::fs::remove_file(&tmp_path) {
+               eprint!("Unable to delete temporary file {}: {}",tmp_path.display(),del_err);
+            }
+        }
+        return Err(e.into());
+    }
     
     Ok(())
 }
